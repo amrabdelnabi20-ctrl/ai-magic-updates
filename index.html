@@ -66,6 +66,10 @@ a{color:var(--accent)}
 body.typing .quick-actions{display:none}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}}
+a.btn{display:inline-block;background:var(--violet);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer;text-decoration:none}
+a.btn.gold{background:var(--accent);color:#241a00;font-weight:700}
+.free-video-preview{width:100%;max-height:70vh;background:#000;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+button.btn[disabled]{opacity:.55;cursor:default}
 
 </style>
 <script>
@@ -88,7 +92,7 @@ window.addEventListener('error', function (e) {
   <div class="brand"><span class="wand">✨</span>
     <div><h1>AI Magic</h1><p>أداة إنتاج فيديوهات</p></div>
   </div>
-  <span id="versionBadge" class="badge">v1.3.0</span>
+  <span id="versionBadge" class="badge">v1.4.0</span>
 </header>
 <div id="errBanner" hidden style="margin:8px 14px;padding:10px 12px;border-radius:12px;background:#4a1f2b;color:#ffd7dd;border:1px solid #f87171;font-size:13px;direction:ltr;text-align:left"></div>
 
@@ -432,7 +436,7 @@ window.addEventListener('error', function (e) {
 (function () {
   'use strict';
   var S = window.AIMagicStore, T = window.AIMagicTemplates;
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   var state = S.load();
   var tab = 'home';
   var openSceneId = null;
@@ -755,10 +759,300 @@ window.addEventListener('error', function (e) {
     return '<span class="chip st-' + st + '">' + (S.STATUS_AR[st] || st) + '</span>';
   }
 
+  /* ---------- Free in-app video from images (v1.4.0) ----------
+   * Local canvas animation + MediaRecorder. This is image animation
+   * (Ken Burns + fades + on-screen text), NOT AI generation, no network,
+   * no payment, and no audio track. */
+  var freeVideoBusy = false;
+  var freeVideoUrl = '';
+  var freeVideoName = '';
+  var freeVideoStatus = '';
+
+  function firstSentence(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    var m = t.match(/^[^.!؟。]+[.!؟。]?/);
+    var out = m ? m[0].trim() : t;
+    return out.length > 180 ? out.slice(0, 180).trim() + '…' : out;
+  }
+  function narrationChunks(text) {
+    var t = String(text || '').trim();
+    if (!t) return [];
+    var chunks = t.split(/\n\s*\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (chunks.length <= 1) {
+      var sentences = t.replace(/([.!؟。])\s+/g, '$1\n').split(/\n+/)
+        .map(function (x) { return x.trim(); }).filter(Boolean);
+      chunks = [];
+      for (var i = 0; i < sentences.length; i += 2) chunks.push(sentences.slice(i, i + 2).join(' '));
+    }
+    return chunks.slice(0, 12);
+  }
+  /* Build the shot plan for the current episode. Pure data, no DOM, so the
+   * headless suite can verify it. Always returns at least a title card. */
+  function buildFreeVideoPlan(project, ep, characters) {
+    project = project || {}; ep = ep || {}; characters = characters || [];
+    var photos = characters.filter(function (c) { return c && c.photo; });
+    var shots = [{ kind: 'title', title: project.name || 'AI Magic',
+      text: ep.title || '', image: photos.length ? photos[0].photo : '', duration: 3 }];
+    var scenes = (ep.scenes || []).slice(0, 24);
+    if (scenes.length) {
+      var per = Math.max(3, Math.min(5, Math.round((ep.targetSec || 90) / scenes.length)));
+      scenes.forEach(function (scene, idx) {
+        var scenePhotos = characters.filter(function (c) {
+          return c.photo && (scene.characterIds || []).indexOf(c.id) >= 0;
+        });
+        var img = scenePhotos.length ? scenePhotos[idx % scenePhotos.length].photo
+          : (photos.length ? photos[idx % photos.length].photo : '');
+        var dialogueText = '';
+        (scene.dialogue || []).forEach(function (l) {
+          if (!dialogueText && l && l.arabic) dialogueText = l.arabic;
+        });
+        shots.push({ kind: img ? 'image' : 'text', title: scene.title || ('المشهد ' + (idx + 1)),
+          text: firstSentence(scene.description) || dialogueText ||
+            [scene.location, scene.timeOfDay].filter(Boolean).join(' — '),
+          image: img, duration: per });
+      });
+    } else {
+      var chunks = narrationChunks(ep.narration);
+      if (!chunks.length && ep.storyPrompt) chunks = [ep.storyPrompt];
+      if (!chunks.length) chunks = ['اكتب السرد أو ضيف مشاهد، والفيديو المجاني هيتبني منها تلقائيًا.'];
+      var perChunk = Math.max(3, Math.min(5, Math.round((ep.targetSec || 90) / chunks.length)));
+      chunks.forEach(function (chunk, idx) {
+        var img = photos.length ? photos[idx % photos.length].photo : '';
+        shots.push({ kind: img ? 'image' : 'text', title: ep.title || project.name || 'AI Magic',
+          text: firstSentence(chunk), image: img, duration: perChunk });
+      });
+    }
+    var total = shots.reduce(function (a, s) { return a + s.duration; }, 0);
+    return { shots: shots, totalSec: total,
+      imageCount: shots.filter(function (s) { return !!s.image; }).length };
+  }
+  function pickVideoMime(isSupported) {
+    var candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4',
+      'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    if (typeof isSupported !== 'function') return '';
+    for (var i = 0; i < candidates.length; i++) {
+      try { if (isSupported(candidates[i])) return candidates[i]; } catch (e) {}
+    }
+    return '';
+  }
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var lines = [], line = '';
+    words.forEach(function (w) {
+      var trial = line ? line + ' ' + w : w;
+      if (ctx.measureText(trial).width > maxWidth && line) { lines.push(line); line = w; }
+      else line = trial;
+    });
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = lines[maxLines - 1] + '…';
+    }
+    return lines;
+  }
+  function drawFreeVideoFrame(ctx, W, H, shot, progress, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#3b1d6e'); grad.addColorStop(1, '#14101f');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    if (shot.img && shot.img.width) {
+      var zoomIn = shot.index % 2 === 0;
+      var scale = Math.max(W / shot.img.width, H / shot.img.height) *
+        (zoomIn ? 1.06 + 0.12 * progress : 1.18 - 0.12 * progress);
+      var dw = shot.img.width * scale, dh = shot.img.height * scale;
+      var panX = (zoomIn ? -1 : 1) * (progress - 0.5) * Math.min(60, Math.max(0, dw - W) / 2);
+      ctx.drawImage(shot.img, (W - dw) / 2 + panX, (H - dh) / 2, dw, dh);
+      ctx.fillStyle = 'rgba(10,7,20,0.35)'; ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = 'rgba(255,209,102,0.16)';
+      ctx.beginPath(); ctx.arc(W * 0.82, H * 0.16, 120 + 30 * progress, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(139,92,246,0.25)';
+      ctx.beginPath(); ctx.arc(W * 0.14, H * 0.78, 150 - 30 * progress, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold ' + (shot.kind === 'title' ? 58 : 44) + 'px system-ui, Tahoma, Arial, sans-serif';
+    var titleLines = wrapCanvasText(ctx, shot.title, W - 110, 3);
+    var titleY = shot.kind === 'title' ? H * 0.40 : 120;
+    titleLines.forEach(function (line, i) { ctx.fillText(line, W / 2, titleY + i * 66); });
+    if (shot.text) {
+      ctx.font = (shot.kind === 'title' ? 40 : 37) + 'px system-ui, Tahoma, Arial, sans-serif';
+      var lines = wrapCanvasText(ctx, shot.text, W - 130, 6);
+      var boxH = lines.length * 54 + 44;
+      var boxY = shot.kind === 'title' ? H * 0.55 : H - boxH - 90;
+      ctx.fillStyle = 'rgba(10,7,20,0.72)';
+      ctx.fillRect(40, boxY, W - 80, boxH);
+      ctx.fillStyle = '#f4f0ff';
+      lines.forEach(function (line, i) { ctx.fillText(line, W / 2, boxY + 48 + i * 54); });
+    }
+    ctx.font = '26px system-ui, Tahoma, Arial, sans-serif';
+    ctx.fillStyle = 'rgba(244,240,255,0.75)';
+    ctx.fillText('AI Magic ✨', W / 2, H - 42);
+    ctx.restore();
+  }
+  function loadShotImages(shots) {
+    return Promise.all(shots.map(function (shot) {
+      shot.img = null;
+      if (!shot.image) return Promise.resolve(shot);
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(img) { if (!done) { done = true; shot.img = img; resolve(shot); } }
+        try {
+          var img = new Image();
+          img.onload = function () { finish(img); };
+          img.onerror = function () { finish(null); };
+          setTimeout(function () { finish(null); }, 2500);
+          img.src = shot.image;
+        } catch (e) { finish(null); }
+      });
+    }));
+  }
+  /* Record the plan to a Blob. Rejects with an Arabic, user-facing message
+   * when the device/WebView cannot record canvas video. */
+  function recordFreeVideo(plan, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var canvas = document.createElement('canvas');
+      canvas.width = 720; canvas.height = 1280;
+      var ctx = null;
+      try { ctx = canvas.getContext('2d'); } catch (e) { ctx = null; }
+      if (!ctx || typeof canvas.captureStream !== 'function' ||
+          typeof window.MediaRecorder === 'undefined') {
+        reject(new Error('جهازك أو نسخة البرنامج دي مش بتدعم تسجيل الفيديو من جوه التطبيق. جرّب تحديث البرنامج، أو استخدم «بدء التشغيل» لإرسال البرومبتات للتوليد الخارجي.'));
+        return;
+      }
+      var mime = pickVideoMime(function (m) { return window.MediaRecorder.isTypeSupported(m); });
+      if (!mime) {
+        reject(new Error('جهازك مش بيدعم صيغة فيديو قابلة للتسجيل هنا (MP4/WebM). جرّب تحديث البرنامج، أو استخدم «بدء التشغيل» للتوليد الخارجي.'));
+        return;
+      }
+      loadShotImages(plan.shots).then(function () {
+        var stream, recorder, chunks = [];
+        try {
+          stream = canvas.captureStream(30);
+          recorder = new window.MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4000000 });
+        } catch (e) {
+          reject(new Error('تعذّر بدء تسجيل الفيديو على الجهاز ده. جرّب تاني، أو استخدم «بدء التشغيل» للتوليد الخارجي.'));
+          return;
+        }
+        recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        recorder.onerror = function () {
+          reject(new Error('حصل خطأ أثناء تسجيل الفيديو. جرّب تاني بعد ما تقفل البرامج التقيلة.'));
+        };
+        recorder.onstop = function () {
+          var blob = new Blob(chunks, { type: mime.split(';')[0] });
+          if (!blob.size) {
+            reject(new Error('الفيديو طلع فاضي — التسجيل ما اكتملش على الجهاز ده. جرّب تاني.'));
+            return;
+          }
+          resolve({ blob: blob, mime: mime,
+            ext: mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm' });
+        };
+        var totalMs = plan.totalSec * 1000;
+        var starts = [], acc = 0;
+        plan.shots.forEach(function (s, i) { s.index = i; starts.push(acc); acc += s.duration * 1000; });
+        drawFreeVideoFrame(ctx, canvas.width, canvas.height, plan.shots[0], 0, 1);
+        try { recorder.start(250); } catch (e) {
+          reject(new Error('تعذّر بدء تسجيل الفيديو على الجهاز ده. جرّب تاني.'));
+          return;
+        }
+        var t0 = Date.now(), lastPct = -1;
+        function frame() {
+          var elapsed = Date.now() - t0;
+          if (elapsed >= totalMs) {
+            drawFreeVideoFrame(ctx, canvas.width, canvas.height,
+              plan.shots[plan.shots.length - 1], 1, 1);
+            setTimeout(function () { try { recorder.stop(); } catch (e) {} }, 120);
+            if (onProgress) onProgress(100);
+            return;
+          }
+          var idx = 0;
+          for (var i = 0; i < starts.length; i++) if (elapsed >= starts[i]) idx = i;
+          var shot = plan.shots[idx];
+          var local = (elapsed - starts[idx]) / (shot.duration * 1000);
+          drawFreeVideoFrame(ctx, canvas.width, canvas.height, shot, Math.min(1, local), 1);
+          var fadeMs = 450, remain = starts[idx] + shot.duration * 1000 - elapsed;
+          if (remain < fadeMs && idx + 1 < plan.shots.length) {
+            drawFreeVideoFrame(ctx, canvas.width, canvas.height, plan.shots[idx + 1],
+              0, 1 - remain / fadeMs);
+          }
+          var pct = Math.floor(elapsed * 100 / totalMs);
+          if (onProgress && pct !== lastPct) { lastPct = pct; onProgress(pct); }
+          if (window.requestAnimationFrame) window.requestAnimationFrame(frame);
+          else setTimeout(frame, 33);
+        }
+        frame();
+      }).catch(function () {
+        reject(new Error('تعذّر تجهيز صور الفيديو. جرّب تاني.'));
+      });
+    });
+  }
+  function freeVideoCard() {
+    var plan = buildFreeVideoPlan(currentProject(), currentEpisode(), currentCharacters());
+    var html = '<section class="card" id="freeVideoCard"><h2>🎬 فيديو مجاني من الصور</h2>' +
+      '<p class="muted">بيعمل فيديو عمودي للحلقة الحالية من صور الشخصيات ونص المشاهد، بحركة كاميرا وانتقالات ونص على الشاشة، وينزّل من جوه البرنامج. ده تحريك صور مجاني من غير دفع ومن غير نت — مش توليد ذكاء اصطناعي، ومن غير صوت.</p>' +
+      '<p>الخطة الحالية: <b>' + plan.shots.length + ' لقطة</b> · حوالي <b>' + plan.totalSec + ' ثانية</b> · ' +
+      (plan.imageCount ? plan.imageCount + ' لقطة بصور' : 'بطاقات نص (ضيف صور شخصيات عشان تظهر في الفيديو)') + '</p>' +
+      '<div class="row"><button class="btn gold" id="makeFreeVideo" style="font-size:17px;padding:13px 20px"' +
+      (freeVideoBusy ? ' disabled' : '') + '>🎬 اعمل الفيديو المجاني</button></div>' +
+      '<div class="progress" id="freeVideoProgressWrap"' + (freeVideoBusy ? '' : ' hidden') +
+      '><div id="freeVideoProgress" style="width:0%"></div></div>' +
+      '<p class="muted" id="freeVideoStatus">' + esc(freeVideoStatus) + '</p>';
+    if (freeVideoUrl) {
+      html += '<video class="free-video-preview" src="' + freeVideoUrl + '" controls playsinline></video>' +
+        '<div class="row" style="margin-top:10px"><a class="btn gold" id="downloadFreeVideo" href="' +
+        freeVideoUrl + '" download="' + esc(freeVideoName) + '">⬇️ تنزيل الفيديو</a></div>' +
+        '<p class="muted">لو التنزيل ما بدأش من الزرار، شغّل المعاينة ودوس مطوّلًا عليها أو جرّب من متصفح الجهاز. الفيديو محفوظ في ذاكرة البرنامج الحالية بس، فنزّله قبل ما تقفل.</p>';
+    }
+    return html + '</section>';
+  }
+  function showFreeVideoResult(result) {
+    if (freeVideoUrl && window.URL && URL.revokeObjectURL) {
+      try { URL.revokeObjectURL(freeVideoUrl); } catch (e) {}
+    }
+    freeVideoName = 'ai-magic-video.' + result.ext;
+    freeVideoUrl = window.URL && URL.createObjectURL ? URL.createObjectURL(result.blob) : '';
+    freeVideoStatus = '✅ الفيديو المجاني جاهز (' + result.ext.toUpperCase() + ') — عاينه ونزّله من الزرار تحت.';
+    render();
+    var card = document.getElementById('freeVideoCard');
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }
+  function bindFreeVideo() {
+    var btn = document.getElementById('makeFreeVideo');
+    if (!btn) return;
+    btn.onclick = function () {
+      if (freeVideoBusy) return;
+      var plan = buildFreeVideoPlan(currentProject(), currentEpisode(), currentCharacters());
+      freeVideoBusy = true;
+      freeVideoStatus = '⏳ جاري عمل الفيديو المجاني... سيب البرنامج مفتوح لحد ما يخلص (' + plan.totalSec + ' ثانية تقريبًا).';
+      render();
+      recordFreeVideo(plan, function (pct) {
+        var bar = document.getElementById('freeVideoProgress');
+        var status = document.getElementById('freeVideoStatus');
+        if (bar) bar.style.width = pct + '%';
+        if (status) status.textContent = '⏳ جاري عمل الفيديو المجاني... ' + pct + '% — سيب البرنامج مفتوح.';
+      }).then(function (result) {
+        freeVideoBusy = false;
+        showFreeVideoResult(result);
+        toast('الفيديو المجاني جاهز ✅');
+      }).catch(function (err) {
+        freeVideoBusy = false;
+        freeVideoStatus = '⚠️ ' + (err && err.message ? err.message : 'تعذّر عمل الفيديو المجاني على الجهاز ده.');
+        render();
+        toast('تعذّر عمل الفيديو المجاني');
+      });
+    };
+  }
+  window.AIMagicFreeVideo = {
+    buildPlan: buildFreeVideoPlan, pickMime: pickVideoMime,
+    record: recordFreeVideo, showResult: showFreeVideoResult
+  };
+
   /* ---------- Home / queue ---------- */
   function renderHome() {
     var ep = currentEpisode(), next = S.nextPart(ep);
-    var html = storyBar();
+    var html = storyBar() + freeVideoCard();
     if (ep) {
       var pr = S.progress(ep);
       var pct = pr.targetSec ? Math.min(100, Math.round(pr.doneSec * 100 / pr.targetSec)) : 0;
@@ -789,6 +1083,7 @@ window.addEventListener('error', function (e) {
     html += '</section>';
     $view.innerHTML = html;
     bindStoryBar();
+    bindFreeVideo();
     var btn = document.getElementById('openNext');
     if (btn && next) btn.onclick = function () { openSceneId = next.scene.id; setTab('scenes'); };
     bindOpenSceneButtons();
@@ -844,7 +1139,7 @@ window.addEventListener('error', function (e) {
   }
 
   function renderScenes() {
-    var html = storyBar() + '<section class="card"><div class="row spread"><h2>المشاهد</h2>' +
+    var html = storyBar() + freeVideoCard() + '<section class="card"><div class="row spread"><h2>المشاهد</h2>' +
       '<button class="btn gold small" id="newScene">+ مشهد جديد</button></div>' +
       '<p class="muted">اكتب المشهد، والأداة تقسمه أجزاء ' + state.settings.partDuration + ' ثانية وتجهز برومبت لكل جزء.</p></section>';
 
@@ -885,6 +1180,7 @@ window.addEventListener('error', function (e) {
     }
     $view.innerHTML = html;
     bindStoryBar();
+    bindFreeVideo();
     bindScenes();
   }
 
@@ -1310,8 +1606,9 @@ window.addEventListener('error', function (e) {
       '<p>١) اكتب المشهد والحوار في «المشاهد».<br>٢) دوس «تجهيز البرومبتات» فتتقسم أجزاء جاهزة للتوليد.<br>' +
       '٣) «إرسال للتوليد» بيشارك حزمة البرومبت مع Beacon / مولّد الفيديو، وعلّم حالة كل جزء عشان تكمل من مكان ما وقفت من غير تكرار.</p>' +
       '<p>خانة القصة في الرئيسية والمشاهد فيها السرد الكامل والبرومبت العام، وزرار «تقسيم السرد لمشاهد» بيحوّل النص لمشاهد جاهزة.</p>' +
-      '<p class="muted">الأداة تجهّز البرومبتات وتتابع الإنتاج؛ توليد الفيديو الفعلي يتم خارجها مع Beacon / مولّد الفيديو، فمفيش تحميل فيديو جوه التطبيق نفسه. «إرسال للتوليد» بيشارك حزمة البرومبت وحالة الجزء بتتعلّم «جاري التوليد» لحد ما تحط رابط الناتج.</p></section>' +
+      '<p class="muted">الأداة تجهّز البرومبتات وتتابع الإنتاج، وتوليد ذكاء اصطناعي فعلي يتم خارجها مع Beacon / مولّد الفيديو. وجوه البرنامج فيه «🎬 فيديو مجاني من الصور»: تحريك مجاني لصور الشخصيات ونص المشاهد بحركة كاميرا وانتقالات، من غير دفع ومن غير صوت، وبيتنزّل من البرنامج نفسه — ده مش توليد ذكاء اصطناعي.</p></section>' +
       '<section class="card"><h3>سجل التغييرات</h3>' +
+      '<p><b>1.4.0</b> — فيديو مجاني من الصور جوه البرنامج: حركة كاميرا وانتقالات ونص عربي على الشاشة من صور الشخصيات والمشاهد، مع معاينة وتنزيل، من غير دفع ومن غير صوت. تحريك صور، مش توليد ذكاء اصطناعي.</p>' +
       '<p><b>1.3.0</b> — التحديثات بتنزل جوه البرنامج من النت (الإعدادات ← فحص التحديثات) من غير تثبيت نسخة جديدة كل مرة.</p>' +
       '<p><b>1.2.0</b> — البرنامج بقى شغال على النت مباشرة: زرار «حلّل الصورة على النت مباشرة» بيبعت الصورة لخدمة ذكاء مجانية ويعمل بطاقات الشخصيات لوحده، وطريقة الشات فضلت احتياطية.</p>' +
       '<p><b>1.1.5</b> — ذكاء الصورة في تبويب الشخصيات: حط صورة، انسخ طلب التحليل وابعتها لبيكون، والصق ردّه فتتعمل بطاقات الشخصيات تلقائيًا.</p>' +
