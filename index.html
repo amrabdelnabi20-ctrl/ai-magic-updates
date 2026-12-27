@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Ui">
+<meta name="copyright" content="© 2026 Ui — جميع الحقوق محفوظة">
+<title>AI Magic — أداة إنتاج فيديوهات</title>
+<style>
+:root{
+  --bg:#14101f; --card:#1f1930; --card2:#28203f; --text:#f4f0ff; --muted:#b9aed6;
+  --accent:#ffd166; --violet:#8b5cf6; --ok:#34d399; --warn:#fbbf24; --bad:#f87171; --line:#372c55;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.brand{display:flex;gap:10px;align-items:center}
+.brand .wand{font-size:30px}
+.brand h1{margin:0;font-size:24px;letter-spacing:.5px}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.badge{background:var(--card2);border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12px}
+.tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{flex:1;white-space:nowrap;background:var(--card);color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:9px 12px;font-size:14px;cursor:pointer}
+.tabs button.active{background:var(--violet);color:#fff;border-color:var(--violet)}
+main{padding:6px 14px 150px;max-width:860px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.card h2,.card h3{margin:0 0 8px}
+.muted{color:var(--muted);font-size:13px}
+.hero{background:linear-gradient(135deg,#3b1d6e,#1f1930);border-color:var(--violet)}
+.progress{height:10px;background:#120d20;border-radius:999px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--violet),var(--accent))}
+button.btn{background:var(--violet);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:14px;cursor:pointer}
+button.btn.gold{background:var(--accent);color:#241a00;font-weight:700}
+button.btn.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+button.btn.small{padding:7px 10px;font-size:13px;border-radius:10px}
+button.btn.danger{background:#4a1f2b;color:#ffb4c0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.spread{justify-content:space-between}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select,textarea{width:100%;text-overflow:ellipsis;background:#120d20;color:var(--text);border:1px solid var(--line);
+  border-radius:12px;padding:12px;font-size:16px;font-family:inherit;-webkit-user-select:text;user-select:text;
+  touch-action:manipulation;scroll-margin-bottom:200px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+textarea{min-height:84px;resize:vertical;line-height:1.6}
+textarea.prompt{direction:ltr;text-align:left;font-size:13px;min-height:150px}
+.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;border:1px solid var(--line);background:var(--card2)}
+.st-done,.st-approved{color:var(--ok)} .st-generating,.st-prompt_ready{color:var(--warn)}
+.st-blocked{color:var(--bad)} .st-pending{color:var(--muted)}
+.part{border-top:1px solid var(--line);padding:12px 0}
+.part:first-of-type{border-top:0}
+details summary{cursor:pointer;color:var(--accent);font-size:14px;padding:6px 0}
+.toast{position:fixed;bottom:96px;right:50%;transform:translateX(50%);background:#000c;color:#fff;
+  padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;border:1px solid var(--line)}
+.dialogue-line{border:1px dashed var(--line);border-radius:12px;padding:10px;margin:8px 0}
+a{color:var(--accent)}
+.char-photo{width:100%;max-height:280px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin:8px 0}
+.spinner{width:42px;height:42px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--accent);animation:aimagic-spin .8s linear infinite;margin:0 auto 12px}
+.spinner.small{width:18px;height:18px;border-width:3px;display:inline-block;vertical-align:-4px;margin:0 0 0 8px}
+@keyframes aimagic-spin{to{transform:rotate(360deg)}}
+.loading-overlay{position:fixed;inset:0;background:rgba(10,7,20,.82);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;color:var(--text)}
+.loading-overlay[hidden]{display:none}
+.clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.quick-actions{position:fixed;left:12px;right:12px;bottom:12px;display:flex;gap:10px;z-index:40;background:rgba(31,25,48,.96);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.quick-actions button{flex:1;font-size:14px;padding:12px 6px;white-space:nowrap}
+body.typing .quick-actions{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.grid2{grid-template-columns:1fr}}
+
+</style>
+<script>
+/* Surface JS errors on-device instead of silent dead buttons.
+   Registered before any other script so load-time failures are visible. */
+window.addEventListener('error', function (e) {
+  try {
+    var b = document.getElementById('errBanner');
+    if (b) {
+      b.hidden = false;
+      b.textContent = '⚠️ خطأ: ' + (e.message || 'unknown') +
+        (e.filename ? ' (' + e.filename.split('/').pop() + ':' + (e.lineno || '?') + ')' : '');
+    }
+  } catch (ignore) {}
+});
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="wand">✨</span>
+    <div><h1>AI Magic</h1><p>أداة إنتاج فيديوهات</p></div>
+  </div>
+  <span id="versionBadge" class="badge">v1.3.0</span>
+</header>
+<div id="errBanner" hidden style="margin:8px 14px;padding:10px 12px;border-radius:12px;background:#4a1f2b;color:#ffd7dd;border:1px solid #f87171;font-size:13px;direction:ltr;text-align:left"></div>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="active">الرئيسية</button>
+  <button data-tab="scenes">المشاهد</button>
+  <button data-tab="characters">الشخصيات</button>
+  <button data-tab="settings">الإعدادات</button>
+  <button data-tab="about">حول</button>
+</nav>
+
+<main id="view"></main>
+<div class="quick-actions" aria-label="إجراءات سريعة">
+  <button type="button" class="btn gold" id="quickStart">▶ بدء التشغيل</button>
+  <button type="button" class="btn" id="quickNewStory">+ قصة جديدة</button>
+  <button type="button" class="btn" id="quickNewScene">+ مشهد جديد</button>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="loadingOverlay" class="loading-overlay" hidden><div class="spinner"></div><div id="loadingText">جاري التجهيز...</div></div>
+
+<script>
+/* AI Magic — prompt templates module.
+ * Editable at runtime from Settings; defaults below are the locked EP01 style.
+ * Pure functions (no DOM) so they can be unit-tested with node. */
+(function (global) {
+  'use strict';
+
+  var DEFAULT_SETTINGS = {
+    partDuration: 30,
+    styleTemplate: [
+      'Photorealistic Chinese historical live-action drama, real human actors, cinematic camera movement, natural light, traditional Chinese instrumental music and realistic environmental sound.',
+      'Scene: {location}, {timeOfDay}.',
+      'Action in this part: {beat}',
+      'Characters (identical faces, hairstyles and costumes in every part): {characters}',
+      'Continuity: start exactly from the previous part\'s last frame, same geography, costumes and lighting; natural human motion, correct hands and fingers, blinking and breathing, gravity-correct clothing.',
+      '{dialogue}',
+      'No anime, no cartoon, no illustration, no 3D animated characters. No generated text, subtitles, logos or watermarks in the footage; Arabic subtitles are added in post-production.'
+    ].join('\n'),
+    negativePrompt: 'anime, cartoon, illustration, 3D render, CGI characters, deformed hands, extra fingers, morphing faces, costume changes, generated text, subtitles, watermark, logo, blurry, low quality',
+    subtitleNotes: 'Arabic subtitles in post only: Noto Sans Arabic, large bold white with dark outline, bottom-center, retimed to actual speech.',
+    resolution: '1280x720',
+    fps: 24
+  };
+
+  function fill(template, vars) {
+    return String(template || '').replace(/\{(\w+)\}/g, function (m, k) {
+      return vars[k] != null && vars[k] !== '' ? vars[k] : m;
+    });
+  }
+
+  function characterLine(c) {
+    var bits = [c.name];
+    if (c.description) bits.push(c.description);
+    if (c.costume) bits.push('wearing ' + c.costume);
+    if (c.voice) bits.push('voice: ' + c.voice);
+    if (c.photo) bits.push('match the attached reference photo of ' + c.name + ' exactly (same face, hairstyle and costume)');
+    return bits.join(', ');
+  }
+
+  function dialogueBlock(lines) {
+    if (!lines || !lines.length) return 'No dialogue in this part; ambient sound and music only.';
+    var out = ['Spoken Mandarin dialogue, exact lines, natural lip sync:'];
+    lines.forEach(function (l) {
+      out.push('- ' + l.speaker + ': "' + l.mandarin + '"' +
+        (l.arabic ? '  [Arabic subtitle in post: ' + l.arabic + ']' : ''));
+    });
+    return out.join('\n');
+  }
+
+  /* Split a scene into parts and build a prompt per part.
+   * scene: {title, location, timeOfDay, duration, description, dialogue[]}
+   * characters: array of character cards used in the scene.
+   * settings: DEFAULT_SETTINGS-shaped object. */
+  function buildParts(scene, characters, settings) {
+    settings = Object.assign({}, DEFAULT_SETTINGS, settings || {});
+    var partDur = Math.max(5, parseInt(settings.partDuration, 10) || 30);
+    var duration = Math.max(partDur, parseInt(scene.duration, 10) || partDur);
+    var count = Math.ceil(duration / partDur);
+    var beats = splitBeats(scene.description || '', count);
+    var dialogue = scene.dialogue || [];
+    var charText = (characters || []).map(characterLine).join(' | ') || 'as described in the scene';
+
+    var parts = [];
+    for (var i = 0; i < count; i++) {
+      var start = i * partDur;
+      var dur = Math.min(partDur, duration - start);
+      // Distribute dialogue lines evenly across parts, in order.
+      var lines = dialogue.filter(function (_, idx) {
+        return Math.floor(idx * count / Math.max(1, dialogue.length)) === i;
+      });
+      var beat = beats[i] || scene.description || scene.title || '';
+      var prompt = fill(settings.styleTemplate, {
+        location: scene.location || '',
+        timeOfDay: scene.timeOfDay || '',
+        beat: beat,
+        characters: charText,
+        dialogue: dialogueBlock(lines),
+        title: scene.title || '',
+        part: String(i + 1),
+        duration: String(dur)
+      });
+      if (settings.storyPrompt) prompt += '\nStory direction / general prompt: ' + settings.storyPrompt;
+      prompt += '\nDuration: exactly ' + dur + ' seconds, ' + settings.resolution + ', ' + settings.fps + 'fps.';
+      if (settings.subtitleNotes) prompt += '\nSubtitle note: ' + settings.subtitleNotes;
+      parts.push({
+        n: i + 1,
+        startSec: start,
+        duration: dur,
+        beat: beat,
+        prompt: prompt,
+        negative: settings.negativePrompt,
+        dialogue: lines,
+        status: 'prompt_ready',
+        output: ''
+      });
+    }
+    return parts;
+  }
+
+  function splitBeats(description, count) {
+    // No regex lookbehind: older Android WebViews throw a SyntaxError on it,
+    // which would kill this whole script (and every button) on load.
+    var sentences = String(description).replace(/([.!؟。])\s+/g, '$1\n').split(/\n+/)
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!sentences.length) return [];
+    if (sentences.length <= count) {
+      var out = sentences.slice();
+      while (out.length < count) out.push(sentences[sentences.length - 1]);
+      return out;
+    }
+    var per = Math.ceil(sentences.length / count), res = [];
+    for (var i = 0; i < count; i++) res.push(sentences.slice(i * per, (i + 1) * per).join(' '));
+    return res;
+  }
+
+  function scenePlanText(project, episode, scene) {
+    var out = [];
+    out.push('AI Magic — خطة مشهد');
+    if (project) out.push('المشروع: ' + project.name);
+    if (episode) out.push('الحلقة: ' + episode.title);
+    out.push('المشهد: ' + scene.title + ' | ' + (scene.location || '') + ' | ' + (scene.timeOfDay || '') +
+      ' | المدة: ' + scene.duration + ' ثانية');
+    if (scene.description) out.push('\nالوصف:\n' + scene.description);
+    (scene.parts || []).forEach(function (p) {
+      out.push('\n--- الجزء ' + p.n + ' (' + p.duration + 's) — الحالة: ' + p.status + ' ---');
+      if (p.beat) out.push('الحدث: ' + p.beat);
+      out.push('PROMPT:\n' + p.prompt);
+      out.push('NEGATIVE:\n' + p.negative);
+      if (p.output) out.push('الناتج: ' + p.output);
+    });
+    return out.join('\n');
+  }
+
+  var api = {
+    DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    buildParts: buildParts,
+    splitBeats: splitBeats,
+    scenePlanText: scenePlanText,
+    characterLine: characterLine
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.AIMagicTemplates = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* AI Magic — data store module.
+ * Single source of truth, persisted to localStorage. Export/import JSON
+ * backup so data survives updates and can move between devices. */
+(function (global) {
+  'use strict';
+  var KEY = 'aimagic_v1';
+  var STATUSES = ['pending', 'prompt_ready', 'generating', 'done', 'approved', 'blocked'];
+  var STATUS_AR = {
+    pending: 'بانتظار التجهيز', prompt_ready: 'البرومبت جاهز', generating: 'قيد التوليد',
+    done: 'مكتمل', approved: 'معتمد', blocked: 'متوقف'
+  };
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  function seed() {
+    var lin = { id: uid(), name: 'Lin Hao / لين هاو', description: '28 years old, lean build, black topknot with wooden pin',
+      costume: 'faded indigo patched hemp robe, off-white inner garment, brown cloth belt, dark trousers, straw sandals', voice: 'young male Mandarin, calm and determined' };
+    var su = { id: uid(), name: 'Su Yue / سو يوي', description: '24 years old, low bun with wooden pin',
+      costume: 'dusty-rose patched hemp robe, dark patched long skirt, brown sash, straw sandals', voice: 'young female Mandarin, gentle' };
+    function parts(doneCount, total, beats) {
+      var arr = [];
+      for (var i = 0; i < total; i++) {
+        arr.push({ n: i + 1, startSec: i * 30, duration: 30, beat: (beats && beats[i]) || '',
+          prompt: '', negative: '', dialogue: [],
+          status: i < doneCount ? 'done' : 'pending', output: '' });
+      }
+      return arr;
+    }
+    function scene(title, duration, doneParts, totalParts, beats) {
+      return { id: uid(), title: title, location: '', timeOfDay: '', duration: duration,
+        characterIds: [lin.id, su.id], description: '', dialogue: [], parts: parts(doneParts, totalParts, beats) };
+    }
+    var ep01 = {
+      id: uid(), title: 'الحلقة 01 — الرجل الذي مات مرتين', targetSec: 840,
+      scenes: [
+        scene('المشهد 01', 60, 2, 2), scene('المشهد 02', 120, 4, 4), scene('المشهد 03', 120, 4, 4),
+        scene('المشهد 04 — ظهور النظام', 180, 6, 6),
+        scene('المشهد 05 — أول قرار', 180, 5, 6,
+          ['يخرج لين هاو إلى الأرض', 'يفحص التربة الجافة', 'يلاحظ الجزء المنخفض ويعلّم حدوده',
+           'يبدأ تنظيف الأرض', 'سو يوي تصل وتشكك', 'سو يوي تتعجب ولين هاو يبتسم: بداية جديدة']),
+        scene('المشهد 06 — المعجزة الأولى', 180, 0, 6,
+          ['غروب الشمس ونافذة النظام: إكمال المهمة الأولى', 'المكافأة: بذور الأرز المحسّن ومصدر المياه',
+           'لين هاو وسو يوي أمام المعجزة', 'النظام يكشف طريق تأسيس الأسرة',
+           'قسم لين هاو أمام الغروب', 'ما بعد النهاية: الرجل الثري يأمر بشراء الأرض'])
+      ]
+    };
+    var project = { id: uid(), name: 'إمبراطورية العائلة: نظام المزارع العظيم', characters: [lin, su], episodes: [ep01] };
+    return {
+      version: 1,
+      settings: JSON.parse(JSON.stringify(global.AIMagicTemplates.DEFAULT_SETTINGS)),
+      characters: [lin, su],
+      projects: [project],
+      selectedProjectId: project.id,
+      selectedEpisodeId: ep01.id
+    };
+  }
+
+  var state = null;
+  function load() {
+    try {
+      var raw = global.localStorage && global.localStorage.getItem(KEY);
+      state = raw ? JSON.parse(raw) : seed();
+    } catch (e) { state = seed(); }
+    if (!state.settings) state.settings = JSON.parse(JSON.stringify(global.AIMagicTemplates.DEFAULT_SETTINGS));
+    normalizeCharacters(state);
+    ensureSelection(state);
+    return state;
+  }
+  /* Selected story/episode must always point at real records (older saves
+   * from v1.0.0 have no selection fields). */
+  function ensureSelection(st) {
+    if (!st.projects || !st.projects.length) return;
+    var proj = null, i, j;
+    for (i = 0; i < st.projects.length; i++) {
+      if (st.projects[i].id === st.selectedProjectId) proj = st.projects[i];
+    }
+    if (!proj) { proj = st.projects[0]; st.selectedProjectId = proj.id; }
+    if (!proj.episodes || !proj.episodes.length) {
+      proj.episodes = [{ id: uid(), title: 'الحلقة 01', targetSec: 840, scenes: [] }];
+    }
+    var ep = null;
+    for (j = 0; j < proj.episodes.length; j++) {
+      if (proj.episodes[j].id === st.selectedEpisodeId) ep = proj.episodes[j];
+    }
+    if (!ep) st.selectedEpisodeId = proj.episodes[0].id;
+  }
+  /* Characters belong to each story: a new story starts with no
+   * characters, so the previous story's cards never leak into it.
+   * Legacy saves had one global list; it stays with the first story. */
+  function normalizeCharacters(st) {
+    if (!st.projects) return;
+    var legacy = Array.isArray(st.characters) ? st.characters : [];
+    st.projects.forEach(function (p, i) {
+      if (!Array.isArray(p.characters)) p.characters = i === 0 ? legacy : [];
+    });
+  }
+  function save() {
+    try {
+      var sel = null;
+      (state.projects || []).forEach(function (p) { if (p.id === state.selectedProjectId) sel = p; });
+      if (sel && Array.isArray(sel.characters)) state.characters = sel.characters;
+      global.localStorage.setItem(KEY, JSON.stringify(state)); return true;
+    }
+    catch (e) { return false; }
+  }
+  function get() { return state || load(); }
+
+  function allScenes() {
+    var out = [];
+    get().projects.forEach(function (p) {
+      p.episodes.forEach(function (ep) {
+        ep.scenes.forEach(function (sc) { out.push({ project: p, episode: ep, scene: sc }); });
+      });
+    });
+    return out;
+  }
+
+  /* Resume point: first part that is not done/approved, in story order.
+   * Pass an episode to limit the search to the selected story/episode. */
+  function nextPart(episode) {
+    var list = allScenes().filter(function (item) {
+      return !episode || item.episode.id === episode.id;
+    });
+    for (var i = 0; i < list.length; i++) {
+      var parts = list[i].scene.parts || [];
+      for (var j = 0; j < parts.length; j++) {
+        if (parts[j].status !== 'done' && parts[j].status !== 'approved') {
+          return { project: list[i].project, episode: list[i].episode, scene: list[i].scene, part: parts[j] };
+        }
+      }
+    }
+    return null;
+  }
+
+  function progress(episode) {
+    var done = 0, total = 0;
+    episode.scenes.forEach(function (sc) {
+      (sc.parts || []).forEach(function (p) {
+        total += p.duration || 30;
+        if (p.status === 'done' || p.status === 'approved') done += p.duration || 30;
+      });
+    });
+    return { doneSec: done, totalSec: total, targetSec: episode.targetSec || total };
+  }
+
+  function exportJSON() {
+    return JSON.stringify({ app: 'AI Magic', exportedAt: new Date().toISOString(), data: get() }, null, 2);
+  }
+  function importJSON(text) {
+    var parsed = JSON.parse(text);
+    var data = parsed && parsed.data ? parsed.data : parsed;
+    if (!data || !Array.isArray(data.projects) || !Array.isArray(data.characters)) {
+      throw new Error('ملف غير صالح');
+    }
+    state = data;
+    if (!state.settings) state.settings = JSON.parse(JSON.stringify(global.AIMagicTemplates.DEFAULT_SETTINGS));
+    normalizeCharacters(state);
+    ensureSelection(state);
+    save();
+    return state;
+  }
+
+  global.AIMagicStore = {
+    KEY: KEY, STATUSES: STATUSES, STATUS_AR: STATUS_AR, uid: uid,
+    load: load, save: save, get: get, allScenes: allScenes,
+    nextPart: nextPart, progress: progress, exportJSON: exportJSON, importJSON: importJSON
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* AI Magic — © 2026 Ui. جميع الحقوق محفوظة.
+ * UI module. Rendering + events only; data in store.js,
+ * prompt logic in templates.js. Add new screens here as new renderers. */
+(function () {
+  'use strict';
+  var S = window.AIMagicStore, T = window.AIMagicTemplates;
+  var VERSION = '1.3.0';
+  var state = S.load();
+  var tab = 'home';
+  var openSceneId = null;
+  var showStoryForm = false;
+  var aiPickedPhoto = '';
+
+  var $view = document.getElementById('view');
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.hidden = false;
+    setTimeout(function () { t.hidden = true; }, 2200);
+  }
+  function showLoading(text) {
+    var o = document.getElementById('loadingOverlay');
+    var t = document.getElementById('loadingText');
+    if (!o) return;
+    if (t) t.textContent = text;
+    o.hidden = false;
+    setTimeout(function () { o.hidden = true; }, 750);
+  }
+  function copy(text) {
+    if (window.AndroidBridge && AndroidBridge.copyText) { AndroidBridge.copyText(text); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('تم النسخ'); }, function () { toast('تعذّر النسخ'); });
+    else toast('النسخ غير متاح هنا');
+  }
+  function share(title, text) {
+    if (window.AndroidBridge && AndroidBridge.shareText) { AndroidBridge.shareText(title, text); return; }
+    if (navigator.share) navigator.share({ title: title, text: text });
+    else copy(text);
+  }
+  function mmss(sec) {
+    sec = Math.round(sec || 0);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+  function save() { return S.save(); }
+  function currentProject() {
+    var found = null;
+    state.projects.forEach(function (p) { if (p.id === state.selectedProjectId) found = p; });
+    return found || state.projects[0];
+  }
+  function currentEpisode() {
+    var p = currentProject(); if (!p) return null;
+    var found = null;
+    (p.episodes || []).forEach(function (ep) { if (ep.id === state.selectedEpisodeId) found = ep; });
+    return found || (p.episodes && p.episodes[0]);
+  }
+  function currentCharacters() {
+    var p = currentProject();
+    if (!p) return [];
+    if (!Array.isArray(p.characters)) p.characters = [];
+    return p.characters;
+  }
+  function episodeScenes() {
+    var ep = currentEpisode();
+    return S.allScenes().filter(function (item) { return ep && item.episode.id === ep.id; });
+  }
+  /* Story/episode picker shown on Home + Scenes so «قصة جديدة» is obvious. */
+  function storyBar() {
+    var proj = currentProject(), ep = currentEpisode();
+    var html = '<section class="card"><div class="row spread"><h3>القصة الحالية</h3>' +
+      '<button class="btn gold" id="newStory">+ قصة جديدة</button></div>' +
+      '<label for="currentStoryName">اسم القصة — اكتب وعدّل هنا</label>' +
+      '<input id="currentStoryName" value="' + esc(proj && proj.name || '') + '" placeholder="اكتب اسم القصة هنا">' +
+      '<label for="currentEpisodeTitle">عنوان الحلقة — اكتب وعدّل هنا</label>' +
+      '<input id="currentEpisodeTitle" value="' + esc(ep && ep.title || '') + '" placeholder="اكتب عنوان الحلقة هنا">' +
+      '<div class="grid2"><div><label>قصصي — اختر قصة</label><select id="storySelect">' +
+      state.projects.map(function (p) {
+        return '<option value="' + p.id + '"' + (proj && p.id === proj.id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+      }).join('') + '</select></div>' +
+      '<div><label>حلقاتي — اختر حلقة</label><select id="episodeSelect">' +
+      ((proj && proj.episodes) || []).map(function (e) {
+        return '<option value="' + e.id + '"' + (ep && e.id === ep.id ? ' selected' : '') + '>' + esc(e.title) + '</option>';
+      }).join('') + '</select></div></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn ghost small" id="newEpisode">+ حلقة جديدة</button>' +
+      '<button class="btn danger small" id="deleteEpisode">حذف الحلقة</button>' +
+      '<button class="btn danger small" id="deleteStory">حذف القصة</button></div>' +
+      '<div class="dialogue-line" style="margin-top:12px"><h3>خانة القصة</h3>' +
+      '<label for="episodeNarration">السرد — نص القصة كامل (دوس في الخانة واكتب، وبيتحفظ تلقائيًا)</label>' +
+      '<textarea id="episodeNarration" style="min-height:150px" placeholder="الصق نص القصة / السرد هنا...">' + esc(ep && ep.narration || '') + '</textarea>' +
+      '<label for="episodeTarget">مدة الحلقة المستهدفة بالثواني</label>' +
+      '<input id="episodeTarget" type="number" min="10" max="7200" step="5" value="' + (ep && ep.targetSec || 840) + '">' +
+      '<p class="muted">قصة قصيرة؟ اكتب 90 مثلًا، و«تقسيم السرد لمشاهد» هيوزّع المدة على المشاهد بحيث المجموع لا يزيد عنها.</p>' +
+      '<label for="episodePrompt">البرومبت العام للقصة (دوس في الخانة واكتب، وبيتحفظ تلقائيًا)</label>' +
+      '<textarea id="episodePrompt" placeholder="مثال: قرية عربية قديمة، إضاءة دافئة، أسلوب سينمائي واقعي، نفس الشخصيات في كل المشاهد...">' + esc(ep && ep.storyPrompt || '') + '</textarea>' +
+      '<div class="row" style="margin-top:10px"><button class="btn gold" id="startRun" style="font-size:18px;padding:14px 22px">▶ بدء التشغيل</button>' +
+      '<button class="btn" id="goCharacters">إضافة صور الشخصيات</button></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn gold" id="saveNarration">حفظ السرد والبرومبت</button>' +
+      '<button class="btn" id="splitNarration">تقسيم السرد لمشاهد</button>' +
+      '<button class="btn danger" id="clearNarration">مسح السرد والبرومبت</button></div>' +
+      '<p class="muted">البرومبت العام بيتحقن في برومبت كل جزء عند تجهيز البرومبتات.</p></div>';
+    if (showStoryForm) {
+      html += '<div class="dialogue-line"><label>اسم القصة الجديدة (اسم قصير)</label>' +
+        '<input id="newStoryName" placeholder="مثال: مملكة الرمال">' +
+        '<label>عنوان الحلقة الأولى (عنوان قصير — نص القصة الطويل مكانه خانة السرد)</label><input id="newStoryEpisode" value="الحلقة 01">' +
+        '<label>مدة الحلقة بالثواني</label><input id="newStoryTarget" type="number" min="10" max="7200" step="5" value="90">' +
+        '<div class="row" style="margin-top:10px"><button class="btn gold" id="createStory">إنشاء القصة</button>' +
+        '<button class="btn ghost" id="cancelStory">إلغاء</button></div></div>';
+    }
+    return html + '</section>';
+  }
+  function bindStoryBar() {
+    var nameInput = document.getElementById('currentStoryName');
+    if (nameInput) {
+      nameInput.addEventListener('input', function () {
+        var p = currentProject();
+        if (p && nameInput.value.trim()) { p.name = nameInput.value; save(); }
+      });
+      nameInput.addEventListener('change', function () { render(); });
+    }
+    var titleInput = document.getElementById('currentEpisodeTitle');
+    if (titleInput) {
+      titleInput.addEventListener('input', function () {
+        var ep = currentEpisode();
+        if (ep && titleInput.value.trim()) { ep.title = titleInput.value; save(); }
+      });
+      titleInput.addEventListener('change', function () { render(); });
+    }
+    var sel = document.getElementById('storySelect');
+    if (sel) sel.onchange = function () {
+      state.selectedProjectId = sel.value;
+      var p = currentProject();
+      state.selectedEpisodeId = p && p.episodes && p.episodes[0] ? p.episodes[0].id : null;
+      openSceneId = null; save(); render();
+    };
+    var esel = document.getElementById('episodeSelect');
+    if (esel) esel.onchange = function () {
+      state.selectedEpisodeId = esel.value; openSceneId = null; save(); render();
+    };
+    var nb = document.getElementById('newStory');
+    if (nb) nb.onclick = function () { showStoryForm = true; render();
+      var inp = document.getElementById('newStoryName'); if (inp) inp.focus(); };
+    var cb = document.getElementById('cancelStory');
+    if (cb) cb.onclick = function () { showStoryForm = false; render(); };
+    var cr = document.getElementById('createStory');
+    if (cr) cr.onclick = function () {
+      var name = document.getElementById('newStoryName').value.trim();
+      if (!name) { toast('اكتب اسم القصة الأول'); return; }
+      var epTitle = document.getElementById('newStoryEpisode').value.trim() || 'الحلقة 01';
+      var ep = { id: S.uid(), title: epTitle, targetSec: Math.min(7200, Math.max(10, parseInt((document.getElementById('newStoryTarget') || {}).value, 10) || 90)), narration: '', storyPrompt: '', scenes: [] };
+      var proj = { id: S.uid(), name: name, characters: [], episodes: [ep] };
+      state.projects.push(proj);
+      state.selectedProjectId = proj.id; state.selectedEpisodeId = ep.id;
+      openSceneId = null; showStoryForm = false; save();
+      toast('اتعملت قصة «' + name + '» ✨ كل الخانات جاهزة وفاضية للقصة الجديدة');
+      setTab('scenes');
+    };
+    var ne = document.getElementById('newEpisode');
+    if (ne) ne.onclick = function () {
+      var p = currentProject(); if (!p) return;
+      var n = (p.episodes || []).length + 1;
+      var ep = { id: S.uid(), title: 'الحلقة ' + (n < 10 ? '0' + n : n), targetSec: (currentEpisode() || {}).targetSec || 90, narration: '', storyPrompt: '', scenes: [] };
+      p.episodes.push(ep); state.selectedEpisodeId = ep.id;
+      openSceneId = null; save(); toast('اتعملت ' + ep.title); render();
+    };
+    var de = document.getElementById('deleteEpisode');
+    if (de) de.onclick = function () {
+      var p = currentProject(), ep = currentEpisode();
+      if (!p || !ep) return;
+      if ((p.episodes || []).length <= 1) { toast('دي الحلقة الوحيدة في القصة — اعمل حلقة جديدة الأول أو احذف القصة'); return; }
+      if (!confirm('حذف الحلقة «' + ep.title.slice(0, 60) + '» وكل مشاهدها نهائيًا؟')) return;
+      p.episodes = p.episodes.filter(function (x) { return x.id !== ep.id; });
+      state.selectedEpisodeId = p.episodes[0].id; openSceneId = null;
+      save(); toast('اتحذفت الحلقة'); render();
+    };
+    var ds = document.getElementById('deleteStory');
+    if (ds) ds.onclick = function () {
+      var p = currentProject(); if (!p) return;
+      if (state.projects.length <= 1) { toast('دي القصة الوحيدة — اعمل قصة جديدة الأول'); return; }
+      if (!confirm('حذف القصة «' + p.name.slice(0, 60) + '» وكل حلقاتها ومشاهدها نهائيًا؟')) return;
+      state.projects = state.projects.filter(function (x) { return x.id !== p.id; });
+      var first = state.projects[0];
+      state.selectedProjectId = first.id;
+      state.selectedEpisodeId = first.episodes && first.episodes[0] ? first.episodes[0].id : null;
+      openSceneId = null; save(); toast('اتحذفت القصة'); render();
+    };
+    var cn = document.getElementById('clearNarration');
+    if (cn) cn.onclick = function () {
+      var ep = currentEpisode(); if (!ep) return;
+      if (!confirm('مسح السرد والبرومبت العام المكتوبين في خانة القصة؟')) return;
+      ep.narration = ''; ep.storyPrompt = '';
+      save(); toast('اتمسح السرد والبرومبت'); render();
+    };
+    function readNarration() {
+      var ep = currentEpisode(); if (!ep) return null;
+      var n = document.getElementById('episodeNarration');
+      var pr = document.getElementById('episodePrompt');
+      if (n) ep.narration = n.value;
+      if (pr) ep.storyPrompt = pr.value;
+      var tg = document.getElementById('episodeTarget');
+      if (tg) ep.targetSec = Math.min(7200, Math.max(10, parseInt(tg.value, 10) || ep.targetSec || 840));
+      return ep;
+    }
+    var sr = document.getElementById('startRun');
+    if (sr) sr.onclick = function () { startRun(); };
+    var gc = document.getElementById('goCharacters');
+    if (gc) gc.onclick = function () { setTab('characters'); };
+    ['episodeNarration', 'episodePrompt', 'episodeTarget'].forEach(function (id) {
+      var field = document.getElementById(id);
+      if (field) field.addEventListener('input', function () {
+        if (readNarration()) save();
+      });
+    });
+    var sn = document.getElementById('saveNarration');
+    if (sn) sn.onclick = function () {
+      if (!readNarration()) return;
+      save(); toast('اتحفظ السرد والبرومبت ✅');
+    };
+    var sp = document.getElementById('splitNarration');
+    if (sp) sp.onclick = function () {
+      var ep = readNarration(); if (!ep) return;
+      var text = (ep.narration || '').trim();
+      if (!text) { toast('الصق نص السرد الأول في خانة القصة'); return; }
+      showLoading('جاري تقسيم السرد لمشاهد...');
+      var chunks = text.split(/\n\s*\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (chunks.length <= 1) {
+        var sentences = text.replace(/([.!؟。])\s+/g, '$1\n').split(/\n+/)
+          .map(function (x) { return x.trim(); }).filter(Boolean);
+        chunks = [];
+        for (var i = 0; i < sentences.length; i += 3) chunks.push(sentences.slice(i, i + 3).join(' '));
+      }
+      if (!chunks.length) chunks = [text];
+      var start = (ep.scenes || []).length;
+      var perScene = Math.max(5, Math.round((ep.targetSec || 840) / chunks.length));
+      chunks.forEach(function (chunk, idx) {
+        ep.scenes.push({ id: S.uid(), title: 'المشهد ' + (start + idx + 1 < 10 ? '0' : '') + (start + idx + 1),
+          location: '', timeOfDay: '', duration: perScene,
+          characterIds: currentCharacters().map(function (c) { return c.id; }),
+          description: chunk, dialogue: [], parts: [] });
+      });
+      openSceneId = ep.scenes[start].id; save();
+      toast('اتعملت ' + chunks.length + ' مشاهد من السرد ✨');
+      setTab('scenes');
+    };
+  }
+  function findScene(id) {
+    var list = S.allScenes();
+    for (var i = 0; i < list.length; i++) if (list[i].scene.id === id) return list[i];
+    return null;
+  }
+  function sceneCharacters(scene) {
+    return currentCharacters().filter(function (c) { return (scene.characterIds || []).indexOf(c.id) >= 0; });
+  }
+  function splitNarrationIntoScenes(ep) {
+    var text = (ep.narration || '').trim();
+    if (!text) return 0;
+    var chunks = text.split(/\n\s*\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (chunks.length <= 1) {
+      var sentences = text.replace(/([.!؟。])\s+/g, '$1\n').split(/\n+/)
+        .map(function (x) { return x.trim(); }).filter(Boolean);
+      chunks = [];
+      for (var i = 0; i < sentences.length; i += 3) chunks.push(sentences.slice(i, i + 3).join(' '));
+    }
+    if (!chunks.length) chunks = [text];
+    var start = (ep.scenes || []).length;
+    var perScene = Math.max(5, Math.round((ep.targetSec || 840) / chunks.length));
+    chunks.forEach(function (chunk, idx) {
+      ep.scenes.push({ id: S.uid(), title: 'المشهد ' + (start + idx + 1 < 10 ? '0' : '') + (start + idx + 1),
+        location: '', timeOfDay: '', duration: perScene,
+        characterIds: currentCharacters().map(function (c) { return c.id; }),
+        description: chunk, dialogue: [], parts: [] });
+    });
+    return chunks.length;
+  }
+  function sharePartForGeneration(project, ep, scene, p) {
+    p.status = 'generating'; save();
+    var photoNames = sceneCharacters(scene).filter(function (c) { return c.photo; })
+      .map(function (c) { return c.name; });
+    share('AI Magic — توليد جزء',
+      'المشروع: ' + project.name + '\nالحلقة: ' + ep.title +
+      '\nالمشهد: ' + scene.title + ' — الجزء ' + p.n + ' (' + p.duration + 's)\n' +
+      (photoNames.length ? 'صور مرجعية للشخصيات (أرفقها مع الطلب): ' + photoNames.join('، ') + '\n' : '') +
+      '\n' + p.prompt + '\n\nNEGATIVE PROMPT:\n' + p.negative);
+  }
+  function startRun() {
+    var project = currentProject(), ep = currentEpisode();
+    if (!project || !ep) { toast('اعمل قصة الأول'); return; }
+    var n = document.getElementById('episodeNarration');
+    var pr = document.getElementById('episodePrompt');
+    var tg = document.getElementById('episodeTarget');
+    if (n) ep.narration = n.value;
+    if (pr) ep.storyPrompt = pr.value;
+    if (tg) ep.targetSec = Math.min(7200, Math.max(10, parseInt(tg.value, 10) || ep.targetSec || 840));
+    showLoading('جاري بدء التشغيل وتجهيز المشاهد والبرومبتات...');
+    if (!(ep.scenes || []).length) {
+      if (!splitNarrationIntoScenes(ep)) {
+        save(); setTab('home');
+        toast('الصق نص السرد في خانة القصة الأول، وبعدين دوس بدء التشغيل');
+        return;
+      }
+    }
+    ep.scenes.forEach(function (scene) {
+      if (!(scene.parts || []).length) {
+        scene.parts = T.buildParts(scene, sceneCharacters(scene),
+          Object.assign({}, state.settings, { storyPrompt: ep.storyPrompt || '' }));
+      }
+    });
+    save();
+    for (var i = 0; i < ep.scenes.length; i++) {
+      var scene = ep.scenes[i];
+      for (var j = 0; j < (scene.parts || []).length; j++) {
+        var p = scene.parts[j];
+        if (p.prompt && (p.status === 'pending' || p.status === 'prompt_ready')) {
+          openSceneId = scene.id;
+          sharePartForGeneration(project, ep, scene, p);
+          toast('بدأ التشغيل ▶ اتبعت ' + scene.title + ' — الجزء ' + p.n + ' للتوليد');
+          setTab('scenes');
+          return;
+        }
+      }
+    }
+    toast('كل الأجزاء اتبعتت أو خلصت ✅');
+    setTab('scenes');
+  }
+  function statusChip(st) {
+    return '<span class="chip st-' + st + '">' + (S.STATUS_AR[st] || st) + '</span>';
+  }
+
+  /* ---------- Home / queue ---------- */
+  function renderHome() {
+    var ep = currentEpisode(), next = S.nextPart(ep);
+    var html = storyBar();
+    if (ep) {
+      var pr = S.progress(ep);
+      var pct = pr.targetSec ? Math.min(100, Math.round(pr.doneSec * 100 / pr.targetSec)) : 0;
+      html += '<section class="card hero"><h2 class="clamp2">' + esc(currentProject().name) + '</h2>' +
+        '<div class="muted clamp2">' + esc(ep.title) + '</div>' +
+        '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
+        '<div class="row spread"><span>المكتمل <b>' + mmss(pr.doneSec) + '</b> من ' + mmss(pr.targetSec) + '</span>' +
+        '<span class="chip">' + pct + '%</span></div>';
+      if (next) {
+        html += '<p>التالي للتوليد: <b>' + esc(next.scene.title) + '</b> — الجزء ' + next.part.n +
+          ' ' + statusChip(next.part.status) + '</p>' +
+          '<button class="btn gold" id="openNext">افتح الجزء التالي</button>';
+      } else if (!episodeScenes().some(function (item) { return (item.scene.parts || []).length; })) {
+        html += '<p>لسه مفيش مشاهد أو أجزاء في الحلقة دي. دوس «+ مشهد جديد» تحت، واكتب وصف المشهد، وبعدين «تجهيز البرومبتات».</p>';
+      } else {
+        html += '<p>🎉 كل الأجزاء مكتملة أو معتمدة.</p>';
+      }
+      html += '</section>';
+    }
+    html += '<section class="card"><h3>قائمة التوليد</h3><p class="muted">بالترتيب، من غير تكرار الشغل الجاهز. الأداة تجهّز البرومبتات وتتابع الأجزاء؛ التوليد الفعلي للفيديو يتم مع Beacon / مولّد الفيديو.</p>';
+    episodeScenes().forEach(function (item) {
+      var sc = item.scene;
+      var done = (sc.parts || []).filter(function (p) { return p.status === 'done' || p.status === 'approved'; }).length;
+      html += '<div class="row spread part"><span>' + esc(sc.title) +
+        ' <span class="muted">(' + done + '/' + (sc.parts || []).length + ' أجزاء)</span></span>' +
+        '<button class="btn ghost small" data-open-scene="' + sc.id + '">فتح</button></div>';
+    });
+    html += '</section>';
+    $view.innerHTML = html;
+    bindStoryBar();
+    var btn = document.getElementById('openNext');
+    if (btn && next) btn.onclick = function () { openSceneId = next.scene.id; setTab('scenes'); };
+    bindOpenSceneButtons();
+  }
+
+  function bindOpenSceneButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open-scene]'), function (b) {
+      b.onclick = function () { openSceneId = b.getAttribute('data-open-scene'); setTab('scenes'); };
+    });
+  }
+
+  /* ---------- Scenes ---------- */
+  function dialogueEditor(scene) {
+    var html = '<div id="dialogueList">';
+    (scene.dialogue || []).forEach(function (l, i) {
+      html += '<div class="dialogue-line" data-dl="' + i + '">' +
+        '<div class="grid2"><div><label>المتحدث</label><input data-f="speaker" value="' + esc(l.speaker) + '"></div>' +
+        '<div><label>الحوار بالماندارين</label><input data-f="mandarin" value="' + esc(l.mandarin) + '"></div></div>' +
+        '<label>الترجمة العربية</label><input data-f="arabic" value="' + esc(l.arabic) + '">' +
+        '<div class="row" style="margin-top:8px"><button class="btn danger small" data-del-dl="' + i + '">حذف السطر</button></div></div>';
+    });
+    return html + '</div><button class="btn ghost small" id="addDialogue">+ سطر حوار</button>';
+  }
+
+  function partCard(scene, p, idx) {
+    var html = '<div class="part" data-part="' + idx + '">' +
+      '<div class="row spread"><b>الجزء ' + p.n + '</b><span class="muted">' + mmss(p.startSec) + ' · ' + p.duration + ' ثانية</span>' +
+      statusChip(p.status) + '</div>';
+    if (p.status === 'generating') html += '<p><span class="spinner small"></span>جاري التوليد خارج التطبيق — لما يخلص حط رابط الناتج وغيّر الحالة لجاهز.</p>';
+    if (p.beat) html += '<p>' + esc(p.beat) + '</p>';
+    if (p.dialogue && p.dialogue.length) {
+      p.dialogue.forEach(function (l) {
+        html += '<p class="muted">🗣 ' + esc(l.speaker) + ': ' + esc(l.mandarin) +
+          (l.arabic ? '<br>الترجمة: ' + esc(l.arabic) : '') + '</p>';
+      });
+    }
+    if (p.prompt) {
+      html += '<details><summary>برومبت التوليد</summary>' +
+        '<textarea class="prompt" readonly>' + esc(p.prompt) + '</textarea>' +
+        '<label>البرومبت السلبي</label><textarea class="prompt" readonly style="min-height:60px">' + esc(p.negative) + '</textarea></details>';
+    } else {
+      html += '<p class="muted">لسه مفيش برومبت — اكتب وصف المشهد ودوس «تجهيز البرومبتات».</p>';
+    }
+    html += '<div class="grid2"><div><label>الحالة</label><select data-part-status="' + idx + '">' +
+      S.STATUSES.map(function (st) {
+        return '<option value="' + st + '"' + (st === p.status ? ' selected' : '') + '>' + S.STATUS_AR[st] + '</option>';
+      }).join('') + '</select></div>' +
+      '<div><label>رابط الناتج</label><input data-part-output="' + idx + '" value="' + esc(p.output || '') + '" placeholder="https://..."></div></div>' +
+      '<div class="row" style="margin-top:10px">' +
+      '<button class="btn small" data-copy-prompt="' + idx + '">نسخ البرومبت</button>' +
+      '<button class="btn ghost small" data-send-gen="' + idx + '">إرسال للتوليد</button></div></div>';
+    return html;
+  }
+
+  function renderScenes() {
+    var html = storyBar() + '<section class="card"><div class="row spread"><h2>المشاهد</h2>' +
+      '<button class="btn gold small" id="newScene">+ مشهد جديد</button></div>' +
+      '<p class="muted">اكتب المشهد، والأداة تقسمه أجزاء ' + state.settings.partDuration + ' ثانية وتجهز برومبت لكل جزء.</p></section>';
+
+    episodeScenes().forEach(function (item) {
+      var sc = item.scene, open = openSceneId === sc.id;
+      html += '<section class="card" data-scene-card="' + sc.id + '">' +
+        '<div class="row spread"><h3>' + esc(sc.title) + '</h3>' +
+        '<button class="btn ghost small" data-toggle-scene="' + sc.id + '">' + (open ? 'إغلاق' : 'فتح') + '</button></div>' +
+        '<div class="muted">' + esc(item.episode.title) + ' · ' + sc.duration + ' ثانية · ' + (sc.parts || []).length + ' أجزاء</div>';
+      if (open) {
+        html += '<label>عنوان المشهد</label><input id="f-title" value="' + esc(sc.title) + '">' +
+          '<div class="grid2"><div><label>المكان</label><input id="f-location" value="' + esc(sc.location) + '"></div>' +
+          '<div><label>وقت اليوم</label><input id="f-time" value="' + esc(sc.timeOfDay) + '" placeholder="غروب الشمس"></div></div>' +
+          '<div class="grid2"><div><label>المدة بالثواني</label><input id="f-duration" type="number" min="30" step="30" value="' + sc.duration + '"></div>' +
+          '<div><label>الشخصيات</label><div class="row">' +
+          currentCharacters().map(function (c) {
+            var on = (sc.characterIds || []).indexOf(c.id) >= 0;
+            return '<label style="margin:4px 0"><input type="checkbox" data-char="' + c.id + '"' + (on ? ' checked' : '') +
+              ' style="width:auto"> ' + esc(c.name) + '</label>';
+          }).join('') + '</div></div></div>' +
+          '<label>وصف المشهد / الأحداث</label><textarea id="f-desc" placeholder="اكتب أحداث المشهد بالترتيب...">' + esc(sc.description) + '</textarea>' +
+          '<h3 style="margin-top:16px">الحوار</h3>' + dialogueEditor(sc) +
+          '<div class="row" style="margin-top:14px">' +
+          '<button class="btn gold" id="genPrompts">✨ تجهيز البرومبتات وتقسيم الأجزاء</button>' +
+          '<button class="btn ghost" id="saveScene">حفظ فقط</button></div>' +
+          '<div class="row" style="margin-top:8px">' +
+          '<button class="btn ghost small" id="copyAll">نسخ كل البرومبتات</button>' +
+          '<button class="btn ghost small" id="exportScene">تصدير خطة المشهد</button>' +
+          '<button class="btn danger small" id="deleteScene">حذف المشهد</button></div>' +
+          '<h3 style="margin-top:18px">الأجزاء</h3>' +
+          (sc.parts || []).map(function (p, i) { return partCard(sc, p, i); }).join('');
+      }
+      html += '</section>';
+    });
+    if (!episodeScenes().length) {
+      html += '<section class="card"><p>لسه مفيش مشاهد في الحلقة دي.</p>' +
+        '<button class="btn gold" id="newSceneEmpty">+ مشهد جديد</button></section>';
+    }
+    $view.innerHTML = html;
+    bindStoryBar();
+    bindScenes();
+  }
+
+  function readSceneForm(scene) {
+    scene.title = document.getElementById('f-title').value.trim() || scene.title;
+    scene.location = document.getElementById('f-location').value.trim();
+    scene.timeOfDay = document.getElementById('f-time').value.trim();
+    scene.duration = parseInt(document.getElementById('f-duration').value, 10) || scene.duration;
+    scene.description = document.getElementById('f-desc').value.trim();
+    scene.characterIds = Array.prototype.slice.call(document.querySelectorAll('[data-char]:checked'))
+      .map(function (c) { return c.getAttribute('data-char'); });
+    scene.dialogue = Array.prototype.slice.call(document.querySelectorAll('[data-dl]')).map(function (box) {
+      function v(f) { var el = box.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : ''; }
+      return { speaker: v('speaker'), mandarin: v('mandarin'), arabic: v('arabic') };
+    }).filter(function (l) { return l.speaker || l.mandarin || l.arabic; });
+  }
+
+  function bindScenes() {
+    function addScene() {
+      var ep = currentEpisode();
+      if (!ep) { toast('مفيش حلقة'); return; }
+      var sc = { id: S.uid(), title: 'مشهد جديد', location: '', timeOfDay: '', duration: 180,
+        characterIds: currentCharacters().map(function (c) { return c.id; }),
+        description: '', dialogue: [], parts: [] };
+      ep.scenes.push(sc); openSceneId = sc.id; save(); render();
+    }
+    var newBtn = document.getElementById('newScene');
+    if (newBtn) newBtn.onclick = addScene;
+    var emptyBtn = document.getElementById('newSceneEmpty');
+    if (emptyBtn) emptyBtn.onclick = addScene;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-toggle-scene]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-toggle-scene');
+        openSceneId = openSceneId === id ? null : id; render();
+      };
+    });
+    var item = openSceneId ? findScene(openSceneId) : null;
+    if (!item) return;
+    var scene = item.scene;
+
+    var addDl = document.getElementById('addDialogue');
+    if (addDl) addDl.onclick = function () {
+      readSceneForm(scene);
+      scene.dialogue.push({ speaker: '', mandarin: '', arabic: '' });
+      save(); render();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del-dl]'), function (b) {
+      b.onclick = function () {
+        readSceneForm(scene);
+        scene.dialogue.splice(parseInt(b.getAttribute('data-del-dl'), 10), 1);
+        save(); render();
+      };
+    });
+    var _b_saveScene = document.getElementById('saveScene'); if (_b_saveScene) _b_saveScene.onclick = function () {
+      readSceneForm(scene); save(); toast('تم الحفظ'); render();
+    };
+    var _b_genPrompts = document.getElementById('genPrompts'); if (_b_genPrompts) _b_genPrompts.onclick = function () {
+      showLoading('جاري تقسيم المشهد وتجهيز البرومبتات...');
+      readSceneForm(scene);
+      var old = {};
+      (scene.parts || []).forEach(function (p) { old[p.n] = p; });
+      scene.parts = T.buildParts(scene, sceneCharacters(scene),
+        Object.assign({}, state.settings, { storyPrompt: (currentEpisode() || {}).storyPrompt || '' })).map(function (p) {
+        var prev = old[p.n];
+        if (prev && (prev.status === 'done' || prev.status === 'approved')) {
+          p.status = prev.status; p.output = prev.output || '';
+        }
+        return p;
+      });
+      save(); toast('اتجهزت ' + scene.parts.length + ' أجزاء ✨'); render();
+    };
+    var _b_copyAll = document.getElementById('copyAll'); if (_b_copyAll) _b_copyAll.onclick = function () {
+      copy((scene.parts || []).map(function (p) {
+        return '--- Part ' + p.n + ' (' + p.duration + 's) ---\n' + p.prompt + '\nNEGATIVE: ' + p.negative;
+      }).join('\n\n'));
+    };
+    var _b_exportScene = document.getElementById('exportScene'); if (_b_exportScene) _b_exportScene.onclick = function () {
+      share('خطة مشهد — ' + scene.title, T.scenePlanText(item.project, item.episode, scene));
+    };
+    var _b_deleteScene = document.getElementById('deleteScene'); if (_b_deleteScene) _b_deleteScene.onclick = function () {
+      if (!confirm('حذف المشهد ده نهائيًا؟')) return;
+      item.episode.scenes = item.episode.scenes.filter(function (s) { return s.id !== scene.id; });
+      openSceneId = null; save(); render();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-part-status]'), function (sel) {
+      sel.onchange = function () {
+        scene.parts[parseInt(sel.getAttribute('data-part-status'), 10)].status = sel.value;
+        save(); render();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-part-output]'), function (inp) {
+      inp.onchange = function () {
+        scene.parts[parseInt(inp.getAttribute('data-part-output'), 10)].output = inp.value.trim();
+        save(); toast('تم الحفظ');
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-copy-prompt]'), function (b) {
+      b.onclick = function () {
+        var p = scene.parts[parseInt(b.getAttribute('data-copy-prompt'), 10)];
+        copy(p.prompt + '\n\nNEGATIVE PROMPT:\n' + p.negative);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-send-gen]'), function (b) {
+      b.onclick = function () {
+        var p = scene.parts[parseInt(b.getAttribute('data-send-gen'), 10)];
+        if (!p.prompt) { toast('جهّز البرومبتات الأول'); return; }
+        p.status = 'generating'; save();
+        var photoNames = sceneCharacters(scene).filter(function (c) { return c.photo; })
+          .map(function (c) { return c.name; });
+        share('AI Magic — توليد جزء',
+          'المشروع: ' + item.project.name + '\nالحلقة: ' + item.episode.title +
+          '\nالمشهد: ' + scene.title + ' — الجزء ' + p.n + ' (' + p.duration + 's)\n' +
+          (photoNames.length ? 'صور مرجعية للشخصيات (أرفقها مع الطلب): ' + photoNames.join('، ') + '\n' : '') +
+          '\n' + p.prompt + '\n\nNEGATIVE PROMPT:\n' + p.negative);
+        render();
+      };
+    });
+  }
+
+  /* ---------- Characters ---------- */
+  function renderCharacters() {
+    var html = '<section class="card"><div class="row spread"><h2>الشخصيات</h2>' +
+      '<button class="btn gold small" id="newChar">+ شخصية</button></div>' +
+      '<p class="muted">بطاقات مرجعية بتتحقن في كل برومبت عشان الوجوه والملابس تفضل ثابتة. ضيف صورة لكل شخصية من موبايلك، وهتتحفظ على الجهاز وتتذكر في برومبتات التوليد.</p></section>' +
+      '<section class="card"><h3>🤖 ذكاء الصورة — حط صورة وهو يختار الشخصيات</h3>' +
+      '<p class="muted">اختر الصورة ودوس «حلّل الصورة على النت مباشرة»، والتطبيق هيبعتها لخدمة ذكاء مجانية على النت ويعمل بطاقات الشخصيات لوحده. الصورة بتتبعت للخدمة الخارجية وقت التحليل بس. لو النت أو الخدمة وقفت، فيه طريقة الشات الاحتياطية تحت.</p>' +
+      (aiPickedPhoto ? '<img class="char-photo" src="' + aiPickedPhoto + '" alt="الصورة المختارة للتحليل">' : '') +
+      '<div class="row" style="margin:8px 0"><button class="btn gold" id="aiPickImage">🖼️ اختر صورة للتحليل</button>' +
+      '<button class="btn gold" id="aiAnalyzeOnline" style="font-size:17px">🌐 حلّل الصورة على النت مباشرة</button></div>' +
+      '<p class="muted" id="aiOnlineStatus"></p>' +
+      '<div class="row" style="margin:8px 0"><button class="btn ghost small" id="aiCopyRequest">طريقة احتياطية: نسخ طلب التحليل لبيكون</button></div>' +
+      '<input type="file" accept="image/*" id="aiImageFile" style="display:none">' +
+      '<label for="aiCharactersJson">رد الذكاء (الصقه هنا)</label>' +
+      '<textarea id="aiCharactersJson" placeholder="الصق رد بيكون هنا..."></textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="btn gold" id="aiImportCharacters">إضافة الشخصيات من الرد</button></div></section>';
+    if (!currentCharacters().length) {
+      html += '<section class="card"><p>لسه مفيش شخصيات في القصة دي. دوس «+ شخصية» وضيف أول شخصية وصورتها.</p></section>';
+    }
+    currentCharacters().forEach(function (c, i) {
+      html += '<section class="card" data-char-card="' + i + '"><h3>' + esc(c.name) + '</h3>' +
+        (c.photo ? '<img class="char-photo" src="' + c.photo + '" alt="صورة ' + esc(c.name) + '">' : '') +
+        '<div class="row" style="margin:8px 0"><button class="btn gold" data-photo-btn="' + i + '">' +
+        (c.photo ? 'تغيير صورة الشخصية' : 'إضافة صورة الشخصية') + '</button></div>' +
+        '<input type="file" accept="image/*" data-photo-char="' + i + '" style="display:none">' +
+        (c.photo ? '<div class="row" style="margin-top:8px"><button class="btn danger small" data-del-photo="' + i + '">حذف الصورة</button></div>' : '') +
+        '<label>الاسم</label><input data-cf="name" value="' + esc(c.name) + '">' +
+        '<label>الوصف</label><textarea data-cf="description">' + esc(c.description) + '</textarea>' +
+        '<label>الملابس</label><textarea data-cf="costume">' + esc(c.costume) + '</textarea>' +
+        '<label>الصوت</label><input data-cf="voice" value="' + esc(c.voice) + '">' +
+        '<div class="row" style="margin-top:10px"><button class="btn small" data-save-char="' + i + '">حفظ</button>' +
+        '<button class="btn danger small" data-del-char="' + i + '">حذف</button></div></section>';
+    });
+    $view.innerHTML = html;
+    var _nc = document.getElementById('newChar'); if (_nc) _nc.onclick = function () {
+      currentCharacters().push({ id: S.uid(), name: 'شخصية جديدة', description: '', costume: '', voice: '', photo: '' });
+      save(); render();
+    };
+    var aiPick = document.getElementById('aiPickImage');
+    var aiFile = document.getElementById('aiImageFile');
+    if (aiPick && aiFile) aiPick.onclick = function () { aiFile.click(); };
+    if (aiFile) aiFile.onchange = function () {
+      var f = aiFile.files && aiFile.files[0];
+      if (!f) return;
+      showLoading('جاري تجهيز الصورة...');
+      var r = new FileReader();
+      r.onload = function () {
+        var dataUrl = String(r.result), done = false;
+        function store(url) { if (done) return; done = true; aiPickedPhoto = url; toast('اتجهزت الصورة ✅ انسخ طلب التحليل وابعتها لبيكون'); render(); }
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var max = 512, scale = Math.min(1, max / Math.max(img.width, img.height));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            store(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) { store(dataUrl); }
+        };
+        img.onerror = function () { store(dataUrl); };
+        setTimeout(function () { store(dataUrl); }, 600);
+        img.src = dataUrl;
+      };
+      r.readAsDataURL(f);
+    };
+    var aiOnline = document.getElementById('aiAnalyzeOnline');
+    if (aiOnline) aiOnline.onclick = function () {
+      var status = document.getElementById('aiOnlineStatus');
+      var proj = currentProject(), ep = currentEpisode();
+      var prompt = 'حلّل الصورة المرفقة واختار الشخصيات المناسبة لها لقصة «' + (proj ? proj.name : '') + '»' +
+        (ep && ep.narration ? '، وده سرد القصة: ' + ep.narration.slice(0, 600) : '') +
+        '. رد بـ JSON فقط: مصفوفة شخصيات، كل شخصية فيها name وdescription وcostume وvoice، من غير أي كلام بره الـ JSON.';
+      var content = [{ type: 'text', text: prompt }];
+      if (aiPickedPhoto) content.push({ type: 'image_url', image_url: { url: aiPickedPhoto } });
+      if (status) status.textContent = '⏳ جاري التحليل على النت... استنى شوية';
+      showLoading('جاري تحليل الصورة على النت...');
+      fetch('https://text.pollinations.ai/openai?referrer=ai-magic-ui', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'openai', messages: [{ role: 'user', content: content }] })
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+      }).then(function (r) {
+        if (!r.ok) throw new Error(r.status === 402 ? 'limit' : 'http' + r.status);
+        var text = '';
+        try { text = r.data.choices[0].message.content; } catch (e) { text = ''; }
+        var start = text.indexOf('['), end = text.lastIndexOf(']');
+        var list = null;
+        try { list = JSON.parse(text.slice(start, end + 1)); } catch (e) { list = null; }
+        if (!list || !list.length) throw new Error('parse');
+        list.forEach(function (c) {
+          currentCharacters().push({
+            id: S.uid(), name: String(c.name || 'شخصية'), description: String(c.description || ''),
+            costume: String(c.costume || ''), voice: String(c.voice || ''), photo: aiPickedPhoto || ''
+          });
+        });
+        if (!save()) {
+          currentCharacters().forEach(function (c) { if (c.photo === aiPickedPhoto) c.photo = ''; });
+          save();
+        }
+        toast('اتضافت ' + list.length + ' شخصية من تحليل الصورة ✅');
+        render();
+      }).catch(function (err) {
+        var msg = err && err.message === 'limit'
+          ? 'الخدمة المجانية وصلت لحدها النهاردة — جرّب بعدين أو استخدم طريقة الشات الاحتياطية تحت'
+          : 'التحليل على النت ما كملش — اتأكد من النت وجرّب تاني، أو استخدم طريقة الشات الاحتياطية';
+        if (status) status.textContent = '⚠️ ' + msg;
+        toast(msg);
+      });
+    };
+    var aiCopy = document.getElementById('aiCopyRequest');
+    if (aiCopy) aiCopy.onclick = function () {
+      var proj = currentProject(), ep = currentEpisode();
+      copy('حلّل الصورة المرفقة واختار الشخصيات المناسبة لها لقصة «' + (proj ? proj.name : '') + '»' +
+        (ep && ep.narration ? '، وده سرد القصة: ' + ep.narration.slice(0, 600) : '') +
+        '. رد عليّا بـ JSON فقط: مصفوفة شخصيات، كل شخصية فيها name وdescription وcostume وvoice، من غير أي كلام بره الـ JSON.');
+      toast('اتنسخ طلب التحليل — ابعته مع الصورة لبيكون');
+    };
+    var aiImport = document.getElementById('aiImportCharacters');
+    if (aiImport) aiImport.onclick = function () {
+      var raw = document.getElementById('aiCharactersJson').value.trim()
+        .replace(/^```(json)?/i, '').replace(/```$/, '').trim();
+      var list = null;
+      try {
+        var parsed = JSON.parse(raw);
+        list = Array.isArray(parsed) ? parsed : parsed.characters;
+      } catch (e) { list = null; }
+      if (!list || !list.length) { toast('الرد مش مفهوم — الصق رد بيكون زي ما هو'); return; }
+      list.forEach(function (c) {
+        currentCharacters().push({
+          id: S.uid(), name: String(c.name || 'شخصية'), description: String(c.description || ''),
+          costume: String(c.costume || ''), voice: String(c.voice || ''), photo: aiPickedPhoto || ''
+        });
+      });
+      if (!save()) {
+        currentCharacters().forEach(function (c) { if (c.photo === aiPickedPhoto) c.photo = ''; });
+        save(); toast('اتضافت الشخصيات، بس الصورة كبيرة على الحفظ');
+      } else toast('اتضافت ' + list.length + ' شخصية من الصورة ✅');
+      render();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-save-char]'), function (b) {
+      b.onclick = function () {
+        var i = parseInt(b.getAttribute('data-save-char'), 10);
+        var card = document.querySelector('[data-char-card="' + i + '"]');
+        ['name', 'description', 'costume', 'voice'].forEach(function (f) {
+          currentCharacters()[i][f] = card.querySelector('[data-cf="' + f + '"]').value.trim();
+        });
+        save(); toast('تم الحفظ'); render();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-photo-btn]'), function (b) {
+      b.onclick = function () {
+        var inp = document.querySelector('[data-photo-char="' + b.getAttribute('data-photo-btn') + '"]');
+        if (inp) inp.click();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-photo-char]'), function (inp) {
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        var i = parseInt(inp.getAttribute('data-photo-char'), 10);
+        showLoading('جاري حفظ صورة الشخصية...');
+        var r = new FileReader();
+        r.onload = function () {
+          var dataUrl = String(r.result);
+          var done = false;
+          function store(url) {
+            if (done) return; done = true;
+            currentCharacters()[i].photo = url;
+            if (save()) toast('اتحفظت صورة الشخصية ✅');
+            else { currentCharacters()[i].photo = ''; toast('الصورة كبيرة على مساحة الحفظ — جرّب صورة أصغر'); }
+            render();
+          }
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var max = 512, scale = Math.min(1, max / Math.max(img.width, img.height));
+              var canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(img.width * scale));
+              canvas.height = Math.max(1, Math.round(img.height * scale));
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+              store(canvas.toDataURL('image/jpeg', 0.82));
+            } catch (e) { store(dataUrl); }
+          };
+          img.onerror = function () { store(dataUrl); };
+          setTimeout(function () { store(dataUrl); }, 600);
+          img.src = dataUrl;
+        };
+        r.readAsDataURL(f);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del-photo]'), function (b) {
+      b.onclick = function () {
+        currentCharacters()[parseInt(b.getAttribute('data-del-photo'), 10)].photo = '';
+        save(); toast('اتحذفت الصورة'); render();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-del-char]'), function (b) {
+      b.onclick = function () {
+        if (!confirm('حذف الشخصية؟')) return;
+        currentCharacters().splice(parseInt(b.getAttribute('data-del-char'), 10), 1);
+        save(); render();
+      };
+    });
+  }
+
+  /* ---------- Settings / backup ---------- */
+  function renderSettings() {
+    var s = state.settings;
+    $view.innerHTML =
+      '<section class="card"><h2>الإعدادات</h2>' +
+      '<p class="muted">قابلة للتعديل من غير تحديث التطبيق — بتتحفظ على الموبايل وتُستخدم في تجهيز البرومبتات.</p>' +
+      '<div class="grid2"><div><label>مدة الجزء (ثواني)</label><input id="s-partDuration" type="number" min="5" step="5" value="' + s.partDuration + '"></div>' +
+      '<div><label>الدقة</label><input id="s-resolution" value="' + esc(s.resolution) + '"></div></div>' +
+      '<label>قالب الأسلوب المقفل</label><textarea class="prompt" id="s-style" style="min-height:190px">' + esc(s.styleTemplate) + '</textarea>' +
+      '<p class="muted">متغيرات: {location} {timeOfDay} {beat} {characters} {dialogue} {title} {part} {duration}</p>' +
+      '<label>البرومبت السلبي</label><textarea class="prompt" id="s-negative" style="min-height:70px">' + esc(s.negativePrompt) + '</textarea>' +
+      '<label>ملاحظات الترجمة</label><textarea id="s-subs">' + esc(s.subtitleNotes) + '</textarea>' +
+      '<div class="row" style="margin-top:12px"><button class="btn gold" id="saveSettings">حفظ الإعدادات</button>' +
+      '<button class="btn ghost" id="resetSettings">استعادة الافتراضي</button></div></section>' +
+
+      '<section class="card"><h2>🔄 تحديثات البرنامج</h2>' +
+      '<p class="muted">التحديثات بتنزل جوه البرنامج من النت من غير ما تثبّت نسخة جديدة كل مرة. دوس «فحص التحديثات»، ولو فيه تحديث هيتنزّل ويشتغل لما تقفل البرنامج وتفتحه. الإصدار الحالي: ' + VERSION + '</p>' +
+      '<label>رابط التحديثات</label><input id="updateUrl" placeholder="رابط ملف التحديثات" value="' + esc(s.updateUrl || '') + '">' +
+      '<div class="row" style="margin-top:10px"><button class="btn gold" id="checkUpdate">🔄 فحص التحديثات</button></div>' +
+      '<p class="muted" id="updateStatus"></p></section>' +
+
+      '<section class="card"><h2>النسخة الاحتياطية</h2>' +
+      '<p class="muted">صدّر كل حاجة (مشاريع، مشاهد، أجزاء، شخصيات، إعدادات) JSON عشان بياناتك تعيش بعد التحديثات وتنتقل لموبايل تاني.</p>' +
+      '<div class="row"><button class="btn" id="exportBackup">تصدير / مشاركة النسخة</button>' +
+      '<button class="btn ghost" id="copyBackup">نسخ النسخة</button></div>' +
+      '<label>استيراد من ملف</label><input type="file" id="importFile" accept=".json,application/json,text/plain">' +
+      '<label>أو الصق النسخة هنا</label><textarea id="importText" placeholder="{...}"></textarea>' +
+      '<button class="btn ghost" id="importBackup" style="margin-top:8px">استيراد</button></section>';
+
+    document.getElementById('checkUpdate').onclick = function () {
+      var url = document.getElementById('updateUrl').value.trim();
+      var status = document.getElementById('updateStatus');
+      state.settings.updateUrl = url; save();
+      if (!url) { status.textContent = '⚠️ رابط التحديثات لسه ما اتظبطش — كلم بيكون يظبطهولك مرة واحدة'; return; }
+      status.textContent = '⏳ جاري فحص التحديثات...';
+      fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now())
+        .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+        .then(function (m) {
+          if (!m || !m.version || m.version === VERSION) {
+            status.textContent = '✅ البرنامج محدّث، مفيش تحديث جديد';
+            return null;
+          }
+          status.textContent = '⏳ فيه تحديث ' + m.version + '، جاري التنزيل...';
+          return fetch(m.htmlUrl).then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+            .then(function (html) {
+              if (html.indexOf('AI Magic') < 0 || html.length < 1000) throw new Error('bad');
+              if (!(window.AndroidBridge && AndroidBridge.saveWebUpdate && AndroidBridge.saveWebUpdate(html))) throw new Error('save');
+              status.textContent = '✅ اتنزّل تحديث ' + m.version + ' — اقفل البرنامج وافتحه وهتلاقيه شغال';
+              toast('اتنزّل التحديث ✅ اقفل وافتح البرنامج');
+            });
+        })
+        .catch(function () { status.textContent = '⚠️ فحص التحديثات ما كملش — اتأكد من النت وجرّب تاني'; });
+    };
+    document.getElementById('saveSettings').onclick = function () {
+      state.settings.partDuration = parseInt(document.getElementById('s-partDuration').value, 10) || 30;
+      state.settings.resolution = document.getElementById('s-resolution').value.trim();
+      state.settings.styleTemplate = document.getElementById('s-style').value;
+      state.settings.negativePrompt = document.getElementById('s-negative').value;
+      state.settings.subtitleNotes = document.getElementById('s-subs').value;
+      save(); toast('اتحفظت الإعدادات');
+    };
+    document.getElementById('resetSettings').onclick = function () {
+      state.settings = JSON.parse(JSON.stringify(T.DEFAULT_SETTINGS));
+      save(); render();
+    };
+    document.getElementById('exportBackup').onclick = function () {
+      share('AI Magic — نسخة احتياطية', S.exportJSON());
+    };
+    document.getElementById('copyBackup').onclick = function () { copy(S.exportJSON()); };
+    document.getElementById('importBackup').onclick = function () {
+      try {
+        state = S.importJSON(document.getElementById('importText').value);
+        toast('تم الاستيراد ✅'); render();
+      } catch (e) { toast('الملف غير صالح'); }
+    };
+    document.getElementById('importFile').onchange = function (ev) {
+      var f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      var r = new FileReader();
+      r.onload = function () {
+        try { state = S.importJSON(String(r.result)); toast('تم الاستيراد ✅'); render(); }
+        catch (e) { toast('الملف غير صالح'); }
+      };
+      r.readAsText(f);
+    };
+  }
+
+  /* ---------- About ---------- */
+  function renderAbout() {
+    $view.innerHTML = '<section class="card hero"><h2>✨ AI Magic</h2>' +
+      '<p>أداة إنتاج فيديوهات — اكتب المشهد، وهي تقسمه أجزاء وتجهز برومبتات التوليد.</p>' +
+      '<p class="muted">الإصدار ' + VERSION + ' · يعمل من غير إنترنت · البيانات محفوظة على موبايلك</p>' +
+      '<p><b>المالك والمطوّر: Ui</b></p>' +
+      '<p class="muted">AI Magic وإدارة صيانتها مسجّلتان باسم Ui.</p>' +
+      '<p class="muted">© 2026 Ui — جميع الحقوق محفوظة</p></section>' +
+      '<section class="card"><h3>إزاي بتشتغل؟</h3>' +
+      '<p>١) اكتب المشهد والحوار في «المشاهد».<br>٢) دوس «تجهيز البرومبتات» فتتقسم أجزاء جاهزة للتوليد.<br>' +
+      '٣) «إرسال للتوليد» بيشارك حزمة البرومبت مع Beacon / مولّد الفيديو، وعلّم حالة كل جزء عشان تكمل من مكان ما وقفت من غير تكرار.</p>' +
+      '<p>خانة القصة في الرئيسية والمشاهد فيها السرد الكامل والبرومبت العام، وزرار «تقسيم السرد لمشاهد» بيحوّل النص لمشاهد جاهزة.</p>' +
+      '<p class="muted">الأداة تجهّز البرومبتات وتتابع الإنتاج؛ توليد الفيديو الفعلي يتم خارجها مع Beacon / مولّد الفيديو، فمفيش تحميل فيديو جوه التطبيق نفسه. «إرسال للتوليد» بيشارك حزمة البرومبت وحالة الجزء بتتعلّم «جاري التوليد» لحد ما تحط رابط الناتج.</p></section>' +
+      '<section class="card"><h3>سجل التغييرات</h3>' +
+      '<p><b>1.3.0</b> — التحديثات بتنزل جوه البرنامج من النت (الإعدادات ← فحص التحديثات) من غير تثبيت نسخة جديدة كل مرة.</p>' +
+      '<p><b>1.2.0</b> — البرنامج بقى شغال على النت مباشرة: زرار «حلّل الصورة على النت مباشرة» بيبعت الصورة لخدمة ذكاء مجانية ويعمل بطاقات الشخصيات لوحده، وطريقة الشات فضلت احتياطية.</p>' +
+      '<p><b>1.1.5</b> — ذكاء الصورة في تبويب الشخصيات: حط صورة، انسخ طلب التحليل وابعتها لبيكون، والصق ردّه فتتعمل بطاقات الشخصيات تلقائيًا.</p>' +
+      '<p><b>1.1.4</b> — قوائم التنقل بقى اسمها «قصصي» و«حلقاتي» بدل «تبديل».</p>' +
+      '<p><b>1.1.3</b> — شيلنا التكرار: مفيش أزرار تعديل منفصلة، اسم القصة وعنوان الحلقة بيتعدلوا من خانات الكتابة نفسها.</p>' +
+      '<p><b>1.1.2</b> — اسم القصة وعنوان الحلقة بقوا خانات كتابة مباشرة: اكتب وعدّل فيهم على طول وبيتحفظوا تلقائيًا، وقوائم التبديل تحتها للتنقل بين القصص والحلقات.</p>' +
+      '<p><b>1.1.1</b> — الكتابة في الخانات أسهل: دوس في أي خانة واكتب، الشريط السفلي بيختفي وقت الكتابة والخانة بتطلع فوق لوحة المفاتيح، والسرد والبرومبت بيتحفظوا تلقائيًا وانت بتكتب.</p>' +
+      '<p><b>1.1.0</b> — القصة الجديدة بتبدأ بكل الخانات فاضية: سرد وبرومبت ومشاهد وشخصيات خاصة بيها، من غير ما يظهر فيها أي حاجة من القصة اللي قبلها.</p>' +
+      '<p><b>1.0.9</b> — زرار «▶ بدء التشغيل» ثابت تحت الشاشة وفي خانة القصة: بيقسّم السرد ويجهّز البرومبتات ويبعت أول جزء للتوليد. وزرار «إضافة صورة الشخصية» بقى واضح في بطاقة كل شخصية، مع زرار «إضافة صور الشخصيات» في خانة القصة.</p>' +
+      '<p><b>1.0.8</b> — مسح وتصحيح المكتوب: حذف القصة، حذف الحلقة، ومسح السرد والبرومبت، مع تأكيد قبل أي حذف نهائي.</p>' +
+      '<p><b>1.0.7</b> — مدة مستهدفة للحلقة في خانة القصة (قصة قصيرة 90 ثانية مثلًا)، وتقسيم السرد بيوزّعها على المشاهد، والقصة الجديدة تبدأ بـ90 ثانية قابلة للتعديل.</p>' +
+      '<p><b>1.0.6</b> — خانة قصة واضحة فيها السرد الكامل والبرومبت العام، مع حفظهما وتقسيم السرد لمشاهد تلقائيًا وحقن البرومبت العام في كل جزء.</p>' +
+      '<p><b>1.0.5</b> — إضافة صور للشخصيات من الموبايل، وشاشة تحميل متحركة عند تجهيز البرومبتات وحفظ الصور، ومؤشر «جاري التوليد» على الأجزاء المرسلة.</p>' +
+      '<p><b>1.0.4</b> — العناوين الطويلة ما بقتش تملأ الشاشة، وفيه «تعديل اسم القصة» و«تعديل عنوان الحلقة»، ورسالة واضحة لما الحلقة لسه فاضية.</p>' +
+      '<p><b>1.0.3</b> — زرار «+ قصة جديدة» بقى ثابت وواضح تحت الشاشة في كل التبويبات، وجنبه «+ مشهد جديد».</p>' +
+      '<p><b>1.0.2</b> — تسجيل ملكية AI Magic وإدارة صيانتها باسم Ui داخل التطبيق والمستندات.</p>' +
+      '<p><b>1.0.1</b> — إصلاح الزراير اللي ما كانتش بتستجيب، وإضافة «+ قصة جديدة» مع تبديل القصص والحلقات.</p>' +
+      '<p><b>1.0.0</b> — أول إصدار: مشاهد وأجزاء وبرومبتات وشخصيات وإعدادات قابلة للتعديل ونسخة احتياطية JSON ومثال EP01.</p></section>';
+  }
+
+  function render() {
+    if (tab === 'home') renderHome();
+    else if (tab === 'scenes') renderScenes();
+    else if (tab === 'characters') renderCharacters();
+    else if (tab === 'settings') renderSettings();
+    else renderAbout();
+    window.scrollTo(0, 0);
+  }
+  function setTab(t) {
+    tab = t;
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-tab') === t);
+    });
+    render();
+  }
+  var quickStart = document.getElementById('quickStart');
+  if (quickStart) quickStart.onclick = function () { startRun(); };
+  var quickStory = document.getElementById('quickNewStory');
+  if (quickStory) quickStory.onclick = function () {
+    showStoryForm = true; setTab('scenes');
+    var inp = document.getElementById('newStoryName'); if (inp) inp.focus();
+  };
+  var quickScene = document.getElementById('quickNewScene');
+  if (quickScene) quickScene.onclick = function () {
+    if (tab !== 'scenes') setTab('scenes');
+    var nb = document.getElementById('newScene'); if (nb) nb.click();
+  };
+  document.addEventListener('focusin', function (ev) {
+    var t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) {
+      document.body.classList.add('typing');
+      setTimeout(function () {
+        if (t.scrollIntoView) { try { t.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      }, 300);
+    }
+  });
+  document.addEventListener('focusout', function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (!a || !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+        document.body.classList.remove('typing');
+      }
+    }, 100);
+  });
+  document.getElementById('tabs').addEventListener('click', function (ev) {
+    var t = ev.target;
+    var b = t && t.closest ? t.closest('button[data-tab]')
+      : (t && t.getAttribute && t.getAttribute('data-tab') ? t : null);
+    if (b) setTab(b.getAttribute('data-tab'));
+  });
+  render();
+})();
+
+</script>
+</body>
+</html>
